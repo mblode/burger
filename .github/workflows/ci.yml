@@ -30,10 +30,6 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Changeset Status
-        if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/master'
-        run: npx changeset status --since origin/master
-
       - name: Lint
         run: npm run lint
 
@@ -73,3 +69,7 @@ jobs:
       # CSS itself is byte-identical. Gating on it would fail at random.
       - name: Verify dist is up to date
         run: git diff --exit-code -- dist ':(exclude)dist/**/*.map'
+
+      - name: Changeset Status
+        if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/master'
+        run: npx changeset status --since origin/master
