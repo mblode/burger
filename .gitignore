@@ -1,10 +1,21 @@
 node_modules
-# dist/ is tracked on purpose: it is what npm and CDN consumers load, and the
-# source that build:site copies into site/. Ignoring it hides newly generated
-# bundles from git status, so the published package silently drifts from src/.
+# dist/css and dist/scripts are tracked on purpose: they are what npm and CDN
+# consumers load. Ignoring them hides newly generated bundles from git status, so
+# the published package silently drifts from src/.
+#
+# The demo copies are not: build:assets writes them from src/ on every build
+# (Vercel builds before it deploys), npm never ships them, and tracking them
+# doubled every demo edit and every font update.
+dist/index.html
+dist/img/
+dist/fonts/
 site
 .DS_Store
 .vercel
 .env*
 test-results
 playwright-report
+
+# Stryker mutation testing (npm run test:mutation)
+.stryker-tmp/
+reports/

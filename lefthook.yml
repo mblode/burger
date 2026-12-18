@@ -1,15 +1,27 @@
 pre-commit:
-  parallel: true
+  # Piped: the formatters rewrite staged files, so dist-fresh builds after them.
+  piped: true
   jobs:
-    # oxfmt/oxlint directly (not `ultracite fix`): ultracite exits non-zero
-    # when the staged set contains no lintable JS/TS files, which fails any
-    # commit that only touches JSON or CSS. CSS is checked repo-wide by
-    # `npm test` and CI.
-    - name: oxfmt
-      glob: "*.{js,jsx,ts,tsx,json,jsonc}"
-      run: npx oxfmt --write {staged_files}
-      stage_fixed: true
-    - name: oxlint
-      glob: "*.{js,jsx,ts,tsx}"
-      run: npx oxlint --fix {staged_files}
-      stage_fixed: true
+    - group:
+        parallel: true
+        jobs:
+          # oxfmt/oxlint directly (not `ultracite fix`): ultracite exits non-zero
+          # when the staged set contains no lintable JS/TS files, which fails any
+          # commit that only touches JSON or CSS. CSS is checked repo-wide by
+          # `npm test` and CI.
+          - name: oxfmt
+            glob: "*.{js,jsx,ts,tsx,json,jsonc}"
+            run: npx oxfmt --write {staged_files}
+            stage_fixed: true
+          - name: oxlint
+            glob: "*.{js,jsx,ts,tsx}"
+            run: npx oxlint --fix {staged_files}
+            stage_fixed: true
+    # dist/css and dist/scripts are committed and shipped to npm and the CDN.
+    # CI fails a commit whose dist/ does not match a fresh build; this catches it
+    # before the push. Maps are excluded for the same reason as in CI: Lightning
+    # CSS shuffles `sources` between identical builds.
+    - name: dist-fresh
+      glob: "src/**/*.{ts,css}"
+      run: >-
+        npm run build --silent > /dev/null && git diff --exit-code --stat -- dist ':(exclude)dist/**/*.map' || { echo "dist/ is stale: run npm run build and stage dist/"; exit 1; }
