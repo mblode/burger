@@ -184,7 +184,12 @@ export const initBurger = (toggle: HTMLElement): Teardown => {
     document.removeEventListener("keydown", onKeydown);
     nav?.removeEventListener("click", onNavClick);
     // Close rather than leave an open overlay that nothing can dismiss any more:
-    // with the listeners gone, neither the toggle nor Escape would shut it.
+    // with the listeners gone, neither the toggle nor Escape would shut it. As
+    // with Escape, focus on a link that is about to be hidden goes back to the
+    // toggle first, or the user is dropped at the top of the document.
+    if (nav?.contains(document.activeElement)) {
+      toggle.focus();
+    }
     setOpen(false);
   };
   setWiredTeardown(toggle, teardown);

@@ -98,6 +98,9 @@ const initBurger = (toggle) => {
     toggle.removeEventListener("click", onClick);
     document.removeEventListener("keydown", onKeydown);
     nav?.removeEventListener("click", onNavClick);
+    if (nav?.contains(document.activeElement)) {
+      toggle.focus();
+    }
     setOpen(false);
   };
   setWiredTeardown(toggle, teardown);

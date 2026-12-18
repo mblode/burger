@@ -297,6 +297,31 @@ describe("teardown", () => {
     navLink.click();
     expect(expanded(toggle)).toBe("true");
   });
+  it("returns focus to the toggle when focus was inside the nav", async () => {
+    const { initBurger } = await loadUnwired(HTML);
+    const { toggle, navLink } = dom();
+
+    const teardown = initBurger(toggle);
+    toggle.click();
+    navLink.focus();
+    expect(document.activeElement).toBe(navLink);
+
+    teardown();
+    expect(expanded(toggle)).toBe("false");
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it("leaves focus alone when it was outside the nav", async () => {
+    const { initBurger } = await loadUnwired(HTML);
+    const { toggle, brand } = dom();
+
+    const teardown = initBurger(toggle);
+    toggle.click();
+    brand.focus();
+
+    teardown();
+    expect(document.activeElement).toBe(brand);
+  });
 });
 
 describe("wiring twice", () => {
