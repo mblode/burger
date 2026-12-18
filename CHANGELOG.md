@@ -1,5 +1,15 @@
 # the-burger
 
+## 3.0.2
+
+### Patch Changes
+
+- 4b216e5: Fix the menu never opening on a page that loads both the CDN build and the npm build: the wiring is now recorded on the toggle itself (under `Symbol.for("burger.teardown")`), so every copy of the module sees a toggle that is already wired and hands back the same teardown instead of wiring it a second time.
+
+  Behaviour change: calling the teardown on an open menu now closes it (`aria-expanded="false"`, `aria-label="Open menu"`) and clears the `inert` it set. Before, teardown left the menu open over a page that nothing could dismiss once the listeners were gone. If focus was inside the nav, teardown moves it back to the toggle first, the way Escape does, so it is not left on a link that is now hidden.
+
+- d970380: Fix the menu never opening when `initBurger` is called on a toggle the import already wired (the README's own example): wiring is now once per toggle, and a second call returns the same teardown. Also wire a nav whose id is not a valid CSS selector (such as `1nav`), which used to throw on import and stop every menu on the page.
+
 ## 3.0.1
 
 ### Patch Changes
