@@ -132,10 +132,10 @@ un-emulated defaults.
 
 ## Release flow
 
-Changesets-driven, OIDC publish (no npm token in CI). `baseBranch` is `master`.
+Changesets-driven, OIDC publish (no npm token in CI). `baseBranch` is `main`.
 
 1. `npm run changeset` and commit the generated `.changeset/*.md`.
-2. Merge to `master`. The changesets action opens/updates a **Version Packages** PR.
+2. Merge to `main`. The changesets action opens/updates a **Version Packages** PR.
 3. Merge that PR — CI publishes to npm via OIDC and tags the release.
 
 ## Gotchas

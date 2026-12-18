@@ -7,7 +7,7 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -71,5 +71,5 @@ jobs:
         run: git diff --exit-code -- dist ':(exclude)dist/**/*.map'
 
       - name: Changeset Status
-        if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/master'
-        run: npx changeset status --since origin/master
+        if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
+        run: npx changeset status --since origin/main
