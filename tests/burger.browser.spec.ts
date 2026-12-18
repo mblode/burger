@@ -297,3 +297,28 @@ test("no console errors on load or open", async ({ page }) => {
   await open(page);
   expect(errors).toEqual([]);
 });
+
+test("wiring the toggle yourself after the import still opens the menu", async ({
+  page,
+}) => {
+  // The README's "wire a toggle yourself" example: the module has already wired
+  // every .b-menu on load, and importing the same URL returns that instance.
+  await page.evaluate(async () => {
+    // A variable, so tsc does not try to resolve the served bundle.
+    const url = "./scripts/burger.min.js";
+    const { initBurger } = (await import(url)) as {
+      initBurger: (toggle: HTMLElement) => () => void;
+    };
+    const toggle = document.querySelector<HTMLElement>(".b-menu");
+    if (toggle) {
+      initBurger(toggle);
+    }
+  });
+
+  await open(page);
+  await expect(page.locator(".b-menu")).toHaveAttribute(
+    "aria-expanded",
+    "true"
+  );
+  await expect(page.locator(".b-nav .b-link").first()).toBeVisible();
+});

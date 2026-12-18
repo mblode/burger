@@ -8,3 +8,7 @@ site
 .env*
 test-results
 playwright-report
+
+# Stryker mutation testing (npm run test:mutation)
+.stryker-tmp/
+reports/

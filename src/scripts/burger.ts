@@ -16,6 +16,11 @@ const TOGGLE = ".b-menu";
 /** Removes what an `initBurger` call added. */
 export type Teardown = () => void;
 
+// The module wires every toggle on import, and the README shows calling
+// initBurger yourself as well. A second set of listeners would flip the menu
+// twice per click, so it would never open: wiring is once per toggle.
+const wired = new WeakMap<HTMLElement, Teardown>();
+
 const isOpen = (toggle: Element): boolean =>
   toggle.getAttribute("aria-expanded") === "true";
 
@@ -93,8 +98,17 @@ const createInertScope = (keep: Element[]): ((active: boolean) => void) => {
  * @returns Removes every listener this added and clears any inert it set.
  */
 export const initBurger = (toggle: HTMLElement): Teardown => {
+  const existing = wired.get(toggle);
+  if (existing) {
+    return existing;
+  }
+
   const navId = toggle.getAttribute("aria-controls");
-  const nav = navId ? document.querySelector(`#${navId}`) : null;
+  // getElementById, not querySelector: an id such as "1nav" or "nav.main" is
+  // valid HTML but not a valid CSS selector, and the throw would stop every
+  // menu on the page from being wired.
+  // oxlint-disable-next-line unicorn/prefer-query-selector -- see above
+  const nav = navId ? document.getElementById(navId) : null;
   // The container, not the toggle: the brand sits beside the button and stays
   // part of the menu while it is open, so inerting the toggle's siblings would
   // make it unclickable.
@@ -136,12 +150,19 @@ export const initBurger = (toggle: HTMLElement): Teardown => {
   document.addEventListener("keydown", onKeydown);
   nav?.addEventListener("click", onNavClick);
 
-  return () => {
+  const teardown: Teardown = () => {
+    // A teardown kept from before a re-wire must not undo the new wiring.
+    if (wired.get(toggle) !== teardown) {
+      return;
+    }
+    wired.delete(toggle);
     toggle.removeEventListener("click", onClick);
     document.removeEventListener("keydown", onKeydown);
     nav?.removeEventListener("click", onNavClick);
     setInert(false);
   };
+  wired.set(toggle, teardown);
+  return teardown;
 };
 
 /** Wire every `.b-menu` on the page. Called on import. */

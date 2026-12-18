@@ -11,6 +11,7 @@
  * so that is what the `inert` handling below is for.
  */
 const TOGGLE = ".b-menu";
+const wired = /* @__PURE__ */ new WeakMap();
 const isOpen = (toggle) => toggle.getAttribute("aria-expanded") === "true";
 const outsideOf = (keep) => {
   const inside = /* @__PURE__ */ new Set();
@@ -48,8 +49,12 @@ const createInertScope = (keep) => {
   };
 };
 const initBurger = (toggle) => {
+  const existing = wired.get(toggle);
+  if (existing) {
+    return existing;
+  }
   const navId = toggle.getAttribute("aria-controls");
-  const nav = navId ? document.querySelector(`#${navId}`) : null;
+  const nav = navId ? document.getElementById(navId) : null;
   const root = toggle.closest(".b-container") ?? toggle;
   const setInert = createInertScope(
     [root, nav].filter((element) => element !== null)
@@ -76,12 +81,18 @@ const initBurger = (toggle) => {
   toggle.addEventListener("click", onClick);
   document.addEventListener("keydown", onKeydown);
   nav?.addEventListener("click", onNavClick);
-  return () => {
+  const teardown = () => {
+    if (wired.get(toggle) !== teardown) {
+      return;
+    }
+    wired.delete(toggle);
     toggle.removeEventListener("click", onClick);
     document.removeEventListener("keydown", onKeydown);
     nav?.removeEventListener("click", onNavClick);
     setInert(false);
   };
+  wired.set(toggle, teardown);
+  return teardown;
 };
 const initAllBurgers = () => [...document.querySelectorAll(TOGGLE)].map(initBurger);
 initAllBurgers();

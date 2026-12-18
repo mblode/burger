@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "mutate": ["src/scripts/burger.ts"],
+  "concurrency": 2,
+  "reporters": ["clear-text", "progress"],
+  "coverageAnalysis": "perTest",
+  "tempDirName": ".stryker-tmp"
+}

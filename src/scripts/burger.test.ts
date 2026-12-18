@@ -171,6 +171,20 @@ describe("escape", () => {
     // Focus is left where it was rather than yanked to a menu nobody opened.
     expect(document.activeElement).toBe(pageLink);
   });
+
+  it("ignores every other key", async () => {
+    await load();
+    const { toggle } = dom();
+
+    toggle.click();
+    for (const key of ["Tab", "Enter", " ", "ArrowDown", "Esc"]) {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { bubbles: true, key })
+      );
+    }
+
+    expect(expanded(toggle)).toBe("true");
+  });
 });
 
 describe("closing on navigation", () => {
@@ -203,6 +217,15 @@ describe("focus containment", () => {
     expect(page.hasAttribute("inert")).toBe(false);
     toggle.click();
     expect(page.hasAttribute("inert")).toBe(true);
+  });
+
+  it("stops at <body> and never touches <head>", async () => {
+    await load();
+    const { toggle } = dom();
+
+    toggle.click();
+    expect(document.head.hasAttribute("inert")).toBe(false);
+    expect(document.body.hasAttribute("inert")).toBe(false);
   });
 
   it("reaches siblings of the toggle's ancestors, not just body children", async () => {
@@ -271,7 +294,68 @@ describe("teardown", () => {
   });
 });
 
+describe("wiring twice", () => {
+  it("works when initBurger is called after the import already wired it", async () => {
+    // The README's own example: import (which wires every .b-menu), then wire
+    // the toggle yourself. Two sets of listeners would cancel each click.
+    const { initBurger } = await load();
+    const { toggle } = dom();
+
+    initBurger(toggle);
+    toggle.click();
+    expect(expanded(toggle)).toBe("true");
+  });
+
+  it("returns the same teardown, and an old teardown cannot unwire a new one", async () => {
+    const { initBurger } = await loadUnwired(HTML);
+    const { toggle } = dom();
+
+    const first = initBurger(toggle);
+    expect(initBurger(toggle)).toBe(first);
+
+    first();
+    const second = initBurger(toggle);
+    expect(second).not.toBe(first);
+
+    first();
+    toggle.click();
+    expect(expanded(toggle)).toBe("true");
+    // The stale teardown left the new wiring registered, so wiring again is
+    // still a no-op rather than a second, cancelling set of listeners.
+    expect(initBurger(toggle)).toBe(second);
+    toggle.click();
+    expect(expanded(toggle)).toBe("false");
+  });
+});
+
 describe("markup tolerance", () => {
+  it("tears down a toggle that has no nav", async () => {
+    const { initBurger } = await loadUnwired(`
+      <div class="b-container">
+        <button class="b-menu" id="lonely" aria-expanded="false"></button>
+      </div>
+    `);
+
+    const teardown = initBurger(query("#lonely"));
+    expect(() => teardown()).not.toThrow();
+  });
+
+  it("wires a nav whose id is not a valid CSS selector", async () => {
+    document.body.innerHTML = `
+      <div class="b-container">
+        <button class="b-menu" id="digit" aria-expanded="false" aria-controls="1nav"></button>
+      </div>
+      <nav id="1nav"><a class="b-link" href="#x">X</a></nav>
+    `;
+    await load();
+    const toggle = query("#digit");
+
+    toggle.click();
+    expect(expanded(toggle)).toBe("true");
+    query("#\\31 nav a").click();
+    expect(expanded(toggle)).toBe("false");
+  });
+
   it("works without a nav to control", async () => {
     document.body.innerHTML = `
       <div class="b-container">
