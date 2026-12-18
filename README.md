@@ -10,7 +10,7 @@ Add a toggle button and a nav list, link the two files, and the menu works.
   <a href="https://www.npmjs.com/package/the-burger">
     <img src="https://img.shields.io/npm/v/the-burger?style=flat&colorA=000000&colorB=000000" />
   </a>
-  <a href="https://github.com/mblode/burger/blob/master/LICENSE.md">
+  <a href="https://github.com/mblode/burger/blob/main/LICENSE.md">
     <img src="https://img.shields.io/github/license/mblode/burger?style=flat&colorA=000000&colorB=000000" />
   </a>
 </p>
