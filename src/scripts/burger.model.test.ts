@@ -54,6 +54,10 @@ const MENU_PARTS = [
   ["container-1", "toggle-1", "nav-1", "link-1"],
 ];
 
+const expectFocusOn = (element: HTMLElement) => {
+  expect(document.activeElement).toBe(element);
+};
+
 const check = (model: Model) => {
   for (const i of [0, 1]) {
     const t = toggle(i);
@@ -136,7 +140,7 @@ const escape = command("Escape", (model) => {
   check(model);
   const [only] = closing;
   if (closing.length === 1 && only !== undefined) {
-    expect(document.activeElement).toBe(toggle(only));
+    expectFocusOn(toggle(only));
   }
 });
 

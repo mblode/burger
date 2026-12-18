@@ -19,7 +19,8 @@ src/
   img/             opengraph image
 tests/
   burger.browser.spec.ts  Playwright, everything jsdom cannot see (see Testing)
-dist/              BUILD OUTPUT, committed — css/, scripts/ (js + .d.ts), img/, index.html
+dist/              BUILD OUTPUT — css/ and scripts/ (js + .d.ts) committed; the demo
+                   copies (index.html, img/, fonts/) are gitignored
 site/              deploy artifact, gitignored, produced by build:site
 ```
 
@@ -140,7 +141,9 @@ Changesets-driven, OIDC publish (no npm token in CI). `baseBranch` is `master`.
 ## Gotchas
 
 - **After editing anything in `src/`, run `npm run build`** — `dist/` is committed
-  and consumed by CDN and npm users; a stale `dist/` ships broken styles.
+  and consumed by CDN and npm users; a stale `dist/` ships broken styles. The
+  `dist-fresh` pre-commit job and CI's "Verify dist is up to date" step both fail
+  when you forget.
 - **Keep `dist/` paths stable** (`dist/css/burger.min.css`,
   `dist/scripts/burger.min.js`). CDN URLs and the demo page are pinned to them.
 - **A no-op build still dirties `dist/css/burger.min.css.map`.** Lightning CSS
@@ -149,7 +152,7 @@ Changesets-driven, OIDC publish (no npm token in CI). `baseBranch` is `master`.
   the commit if it is the only change. CI's freshness check excludes `*.map` for
   the same reason.
 - **The demo page is the deployed site.** `src/index.html` is copied to
-  `dist/index.html`, then `build:site` copies `dist/` into `site/burger/` for
-  Vercel. Editing `dist/index.html` by hand gets overwritten.
+  `dist/index.html` (gitignored, with `dist/img/` and `dist/fonts/`), then
+  `build:site` copies `dist/` into `site/burger/` for Vercel. Edit `src/` only.
 - `burger.min.js` is an ES module, so the demo loads it with
   `<script type="module">`. A plain `<script src>` will not run it.
