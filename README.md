@@ -80,6 +80,9 @@ import { initBurger } from "the-burger";
 const teardown = initBurger(document.querySelector(".b-menu"));
 ```
 
+Each toggle is wired once, even when the page loads more than one copy of the
+script. `teardown()` closes the menu if it is open, then removes the listeners.
+
 ## What you get
 
 - **Keyboard operation:** Escape closes and returns focus to the toggle, and a closed menu stays out

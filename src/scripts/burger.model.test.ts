@@ -165,10 +165,12 @@ const tearDown = (i: number) =>
         real.stale.push(current);
       }
       real.teardowns[i] = null;
+      // Teardown closes the menu: once its listeners are gone nothing else could.
+      model.open[i] = false;
       model.wired[i] = false;
       check(model);
     },
-    (model) => model.wired[i] === true && model.open[i] === false
+    (model) => model.wired[i] === true
   );
 
 // Calling a teardown again, after the toggle was wired afresh, must not unwire

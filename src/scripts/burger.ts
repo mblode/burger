@@ -19,7 +19,30 @@ export type Teardown = () => void;
 // The module wires every toggle on import, and the README shows calling
 // initBurger yourself as well. A second set of listeners would flip the menu
 // twice per click, so it would never open: wiring is once per toggle.
-const wired = new WeakMap<HTMLElement, Teardown>();
+//
+// The record lives on the toggle itself, under a registry symbol, rather than in
+// a module-level map. A page that loads both the CDN build and the npm build has
+// two copies of this module; each map would see only its own wiring, both would
+// wire the same toggle, and every click would flip it twice.
+const WIRED = Symbol.for("burger.teardown");
+
+type Wirable = HTMLElement & { [WIRED]?: Teardown };
+
+const wiredTeardown = (toggle: HTMLElement): Teardown | undefined =>
+  (toggle as Wirable)[WIRED];
+
+const setWiredTeardown = (
+  toggle: HTMLElement,
+  teardown: Teardown | undefined
+): void => {
+  // Non-enumerable, so it stays out of anything that walks the element's keys.
+  Object.defineProperty(toggle, WIRED, {
+    configurable: true,
+    enumerable: false,
+    value: teardown,
+    writable: true,
+  });
+};
 
 const isOpen = (toggle: Element): boolean =>
   toggle.getAttribute("aria-expanded") === "true";
@@ -95,10 +118,11 @@ const createInertScope = (keep: Element[]): ((active: boolean) => void) => {
  * Wire one toggle to the navigation it controls.
  *
  * @param toggle A `.b-menu` whose `aria-controls` names the nav's id.
- * @returns Removes every listener this added and clears any inert it set.
+ * @returns Closes the menu if it is open, removes every listener this added
+ *   and clears any inert it set.
  */
 export const initBurger = (toggle: HTMLElement): Teardown => {
-  const existing = wired.get(toggle);
+  const existing = wiredTeardown(toggle);
   if (existing) {
     return existing;
   }
@@ -152,16 +176,23 @@ export const initBurger = (toggle: HTMLElement): Teardown => {
 
   const teardown: Teardown = () => {
     // A teardown kept from before a re-wire must not undo the new wiring.
-    if (wired.get(toggle) !== teardown) {
+    if (wiredTeardown(toggle) !== teardown) {
       return;
     }
-    wired.delete(toggle);
+    setWiredTeardown(toggle, undefined);
     toggle.removeEventListener("click", onClick);
     document.removeEventListener("keydown", onKeydown);
     nav?.removeEventListener("click", onNavClick);
-    setInert(false);
+    // Close rather than leave an open overlay that nothing can dismiss any more:
+    // with the listeners gone, neither the toggle nor Escape would shut it. As
+    // with Escape, focus on a link that is about to be hidden goes back to the
+    // toggle first, or the user is dropped at the top of the document.
+    if (nav?.contains(document.activeElement)) {
+      toggle.focus();
+    }
+    setOpen(false);
   };
-  wired.set(toggle, teardown);
+  setWiredTeardown(toggle, teardown);
   return teardown;
 };
 
