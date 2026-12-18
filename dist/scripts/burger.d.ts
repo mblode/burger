@@ -16,7 +16,8 @@ export type Teardown = () => void;
  * Wire one toggle to the navigation it controls.
  *
  * @param toggle A `.b-menu` whose `aria-controls` names the nav's id.
- * @returns Removes every listener this added and clears any inert it set.
+ * @returns Closes the menu if it is open, removes every listener this added
+ *   and clears any inert it set.
  */
 export declare const initBurger: (toggle: HTMLElement) => Teardown;
 /** Wire every `.b-menu` on the page. Called on import. */

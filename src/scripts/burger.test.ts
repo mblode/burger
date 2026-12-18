@@ -271,7 +271,7 @@ describe("focus containment", () => {
 });
 
 describe("teardown", () => {
-  it("removes every listener and releases inert", async () => {
+  it("closes an open menu, removes every listener and releases inert", async () => {
     const { initBurger } = await loadUnwired(HTML);
     const { toggle, navLink, page } = dom();
 
@@ -280,11 +280,16 @@ describe("teardown", () => {
     expect(expanded(toggle)).toBe("true");
 
     teardown();
+    // Nothing could close the menu once its listeners are gone, so teardown
+    // closes it rather than leave an overlay up that nothing dismisses.
+    expect(expanded(toggle)).toBe("false");
+    expect(toggle.getAttribute("aria-label")).toBe("Open menu");
     expect(page.hasAttribute("inert")).toBe(false);
 
-    // Every listener is gone, so the attribute stays wherever teardown left it.
+    // Every listener is gone, so the attribute stays where teardown left it.
     toggle.click();
-    expect(expanded(toggle)).toBe("true");
+    expect(expanded(toggle)).toBe("false");
+    toggle.setAttribute("aria-expanded", "true");
 
     pressEscape();
     expect(expanded(toggle)).toBe("true");
@@ -304,6 +309,29 @@ describe("wiring twice", () => {
     initBurger(toggle);
     toggle.click();
     expect(expanded(toggle)).toBe("true");
+  });
+
+  it("wires once when two copies of the module load on one page", async () => {
+    // The CDN build and the npm build on the same page are two module
+    // instances. Each wires on import; both wiring the same toggle would flip
+    // it twice per click, so the menu would never open.
+    vi.resetModules();
+    const first = await import("./burger.ts");
+    vi.resetModules();
+    const second = await import("./burger.ts");
+    expect(second).not.toBe(first);
+
+    const { toggle } = dom();
+    toggle.click();
+    expect(expanded(toggle)).toBe("true");
+
+    // Either copy hands back the one teardown, and it unwires for both.
+    const teardown = first.initBurger(toggle);
+    expect(second.initBurger(toggle)).toBe(teardown);
+    teardown();
+    expect(expanded(toggle)).toBe("false");
+    toggle.click();
+    expect(expanded(toggle)).toBe("false");
   });
 
   it("returns the same teardown, and an old teardown cannot unwire a new one", async () => {

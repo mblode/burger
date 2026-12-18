@@ -11,7 +11,16 @@
  * so that is what the `inert` handling below is for.
  */
 const TOGGLE = ".b-menu";
-const wired = /* @__PURE__ */ new WeakMap();
+const WIRED = /* @__PURE__ */ Symbol.for("burger.teardown");
+const wiredTeardown = (toggle) => toggle[WIRED];
+const setWiredTeardown = (toggle, teardown) => {
+  Object.defineProperty(toggle, WIRED, {
+    configurable: true,
+    enumerable: false,
+    value: teardown,
+    writable: true
+  });
+};
 const isOpen = (toggle) => toggle.getAttribute("aria-expanded") === "true";
 const outsideOf = (keep) => {
   const inside = /* @__PURE__ */ new Set();
@@ -49,7 +58,7 @@ const createInertScope = (keep) => {
   };
 };
 const initBurger = (toggle) => {
-  const existing = wired.get(toggle);
+  const existing = wiredTeardown(toggle);
   if (existing) {
     return existing;
   }
@@ -82,16 +91,16 @@ const initBurger = (toggle) => {
   document.addEventListener("keydown", onKeydown);
   nav?.addEventListener("click", onNavClick);
   const teardown = () => {
-    if (wired.get(toggle) !== teardown) {
+    if (wiredTeardown(toggle) !== teardown) {
       return;
     }
-    wired.delete(toggle);
+    setWiredTeardown(toggle, void 0);
     toggle.removeEventListener("click", onClick);
     document.removeEventListener("keydown", onKeydown);
     nav?.removeEventListener("click", onNavClick);
-    setInert(false);
+    setOpen(false);
   };
-  wired.set(toggle, teardown);
+  setWiredTeardown(toggle, teardown);
   return teardown;
 };
 const initAllBurgers = () => [...document.querySelectorAll(TOGGLE)].map(initBurger);
