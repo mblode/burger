@@ -86,7 +86,7 @@
     "@stryker-mutator/core": "^10.2.0",
     "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/node": "^26.1.2",
-    "browserslist": "^4.28.6",
+    "browserslist": "^4.28.7",
     "esbuild": "^0.27.0",
     "fast-check": "^5.0.1",
     "jsdom": "^30.0.0",
